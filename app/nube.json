@@ -1,9 +1,11 @@
 {
   "firebase": {
-    "apiKey": "PEGAR_AQUI",
-    "authDomain": "PEGAR_AQUI",
-    "projectId": "PEGAR_AQUI",
-    "appId": "PEGAR_AQUI"
+    "apiKey": "AIzaSyBBC-1Oh691jcrjyfP6ZUKcgcS9XAvXk_8",
+    "authDomain": "presupuestos-19d0e.firebaseapp.com",
+    "projectId": "presupuestos-19d0e",
+    "storageBucket": "presupuestos-19d0e.firebasestorage.app",
+    "messagingSenderId": "581588074850",
+    "appId": "1:581588074850:web:85685ab2169460e279ac3b"
   },
-  "admins": ["TU_CORREO_DE_ADMIN@gmail.com"]
+  "admins": ["sergioelrojas@gmail.com"]
 }
