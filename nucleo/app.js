@@ -7,14 +7,12 @@
  *   index.html, manifest.webmanifest, sw.js → app instalable (igual en todos, salvo el nombre del manifest).
  *   data/negocio.json       → nombre, logo, colores, contacto, textos y opciones.
  *   data/catalogo.json      → catálogo base (productos y precios de costo).
- *   data/versiones.json     → versiones del catálogo (kits, variantes).
- *   data/versiones/*.json   → subversiones que heredan de otra y solo indican cambios.
  *
  * MODO NUBE (app/index.html con data-nube="nube.json"):
  *   Login con correo y contraseña (Firebase). Datos del negocio y catálogo en Firestore,
  *   sincronizados entre equipos y disponibles sin conexión. Ver CONFIGURAR-NUBE.md.
  *
- * URL: ?v=<id> abre una versión. ?config=1 abre la configuración.
+ * URL: ?config=1 abre la configuración.
  */
 (() => {
   'use strict';
@@ -37,6 +35,19 @@
   const K_NUMERO = () => `${PREFIJO}:siguiente-numero`;     // correlativo de presupuestos
   const K_ULTIMO_NEGOCIO = 'cotizador:nube:ultimo-negocio';
   const MAX_CANTIDAD = 9999;
+  // Unidades de venta que el dueño puede elegir para cada producto.
+  const UNIDADES = ['unidad', 'metro', 'metro²', 'metro³', 'kilo', 'litro', 'hora', 'día', 'global', 'juego', 'par', 'rollo', 'caja'];
+  /** Convierte unidades antiguas ("por metro", "por panel") al formato de la lista. */
+  function normalizarUnidad(u) {
+    const t = String(u || '').trim().toLowerCase().replace(/^por\s+/, '');
+    if (!t) return 'unidad';
+    if (t === 'm' || t === 'mt' || t === 'mts' || t === 'metros') return 'metro';
+    if (t === 'm2' || t === 'm²') return 'metro²';
+    if (t === 'm3' || t === 'm³') return 'metro³';
+    if (t === 'kg' || t === 'kilos') return 'kilo';
+    if (t === 'panel' || t === 'unidades' || t === 'un' || t === 'u') return 'unidad';
+    return t;
+  }
 
   const params = new URLSearchParams(location.search);
   const abrirConfigAlInicio = params.get('config') === '1' || params.get('dueno') === '1';
@@ -83,14 +94,10 @@
         <span class="brand-logo" id="logo" aria-hidden="true"></span>
         <div>
           <h1 id="empresa"></h1>
-          <p class="sub"><span id="subtitulo"></span><span id="nombre-version"></span></p>
+          <p class="sub"><span id="subtitulo"></span></p>
         </div>
       </div>
       <div class="topbar-acciones">
-        <label class="selector-version" id="selector-version" hidden>
-          <span>Versión</span>
-          <select id="sel-version"></select>
-        </label>
         <label class="selector-version" id="selector-negocio" hidden>
           <span>Negocio</span>
           <select id="sel-negocio"></select>
@@ -268,7 +275,7 @@
     </div>
 
     <div class="editor-card">
-      <h3>Catálogo de esta versión</h3>
+      <h3>Productos y precios</h3>
       <p class="editor-info" id="editor-info"></p>
       <div class="ed-defectos">
         <div class="campo">
@@ -281,24 +288,18 @@
         </div>
       </div>
       <div class="ed-cabecera" aria-hidden="true">
-        <span>Ícono</span><span>Nombre</span><span>Unidad</span><span>Precio de costo</span><span></span>
+        <span>Nombre</span><span>Unidad</span><span>Precio de costo</span><span></span>
       </div>
       <div id="editor-items" class="ed-items"></div>
       <div class="ed-acciones">
         <button type="button" class="btn btn-sm" id="ed-agregar">+ Agregar ítem</button>
         <label class="btn btn-sm btn-ghost btn-archivo">Importar catálogo (JSON)<input type="file" id="ed-importar" accept=".json,application/json" hidden></label>
       </div>
-      <label class="ed-check">
-        <input type="checkbox" id="ed-kit">
-        Usar las cantidades actuales como cantidades iniciales de esta versión (kit)
-      </label>
       <div class="error" id="ed-error" role="alert" hidden></div>
       <div class="ed-acciones">
-        <button type="button" class="btn btn-primary" id="ed-guardar">Guardar catálogo</button>
-        <button type="button" class="btn" id="ed-nueva">Guardar como nueva versión…</button>
+        <button type="button" class="btn btn-primary" id="ed-guardar">Guardar productos</button>
         <button type="button" class="btn solo-archivos" id="ed-descargar">Descargar JSON</button>
         <button type="button" class="btn btn-ghost solo-archivos" id="ed-descartar">Volver a lo publicado</button>
-        <button type="button" class="btn btn-ghost btn-peligro" id="ed-eliminar">Eliminar versión</button>
       </div>
       <p class="estado" id="ed-estado" aria-live="polite"></p>
     </div>
@@ -423,8 +424,7 @@
         id,
         nombre: String(it.nombre),
         precio: Math.max(0, Math.round(Number(it.precio))),
-        unidad: it.unidad ? String(it.unidad) : 'unidad',
-        icono: it.icono ? String(it.icono) : '📦'
+        unidad: normalizarUnidad(it.unidad)
       });
     }
     const cantidadesIniciales = {};
@@ -463,24 +463,9 @@
     negocio = normalizarNegocio(borrador || publicado);
   }
 
+  /** Modo por archivos: un solo catálogo, data/catalogo.json. */
   async function cargarVersiones() {
-    let lista;
-    try {
-      const d = await leerJSON('versiones.json');
-      lista = (d.versiones || [])
-        .filter((v) => v && v.id && v.archivo)
-        .map((v) => ({ id: String(v.id), nombre: String(v.nombre || v.id), archivo: String(v.archivo) }));
-      if (!lista.length) throw new Error('versiones.json sin versiones');
-    } catch (e) {
-      console.warn('Sin versiones.json válido; se usa solo catalogo.json.', e);
-      lista = [{ id: 'base', nombre: 'Catálogo base', archivo: 'catalogo.json' }];
-    }
-    const locales = leerLS(K_LOCALES(), {});
-    for (const [id, v] of Object.entries(locales)) {
-      if (!v || !v.catalogo || lista.some((x) => x.id === id)) continue;
-      lista.push({ id, nombre: String(v.nombre || id), local: true, datos: v.catalogo });
-    }
-    return lista;
+    return [{ id: 'base', nombre: 'Catálogo', archivo: 'catalogo.json' }];
   }
 
   /** Aplica una subversión ({hereda, quitar, cambiar, agregar, ...}) sobre un catálogo padre. */
@@ -681,7 +666,6 @@
     card.dataset.id = it.id;
     card.innerHTML = `
       <div class="card-top">
-        <span class="card-icono" aria-hidden="true"></span>
         <div>
           <h3></h3>
           <p class="precio"><span class="p"></span> <small class="u"></small></p>
@@ -700,7 +684,6 @@
     input.id = 'qty-' + it.id;
     input.setAttribute('aria-label', 'Cantidad de ' + it.nombre);
     card.querySelector('.qty').setAttribute('aria-label', 'Cantidad de ' + it.nombre);
-    card.querySelector('.card-icono').textContent = it.icono;
     card.querySelector('h3').textContent = it.nombre;
     card.querySelector('.p').textContent = clp(it.precio);
     card.querySelector('.u').textContent = '/ ' + it.unidad;
@@ -786,19 +769,6 @@
     $('p-referencia').value = estado.referencia;
     $('p-obs').value = estado.observaciones;
     $('p-numero').value = fmtNumero(estado.numero);
-  }
-
-  function nombreVersionVisible() {
-    return versiones.length > 1 ? entradaActual().nombre : '';
-  }
-
-  function renderSelector() {
-    $('selector-version').hidden = versiones.length < 2;
-    $('sel-version').replaceChildren(...versiones.map((v) => {
-      const o = new Option(v.nombre + (v.local ? ' (local)' : ''), v.id);
-      o.selected = v.id === versionActual;
-      return o;
-    }));
   }
 
   // ---------- Documento para el cliente ----------
@@ -1231,15 +1201,13 @@
 
     const u = new URL(location.href);
     u.searchParams.delete('dueno');
-    if (id === idBase()) u.searchParams.delete('v'); else u.searchParams.set('v', id);
+    u.searchParams.delete('v');
     history.replaceState(null, '', u);
 
     estadoInicial();
     const restaurada = restaurar();
 
-    const nv = nombreVersionVisible();
-    document.title = 'Presupuestos ' + negocio.nombre + (nv ? ' · ' + nv : '');
-    $('nombre-version').textContent = nv;
+    document.title = 'Presupuestos ' + negocio.nombre;
     $('mo-defecto').textContent = clp(catalogo.manoDeObraPorDefecto);
 
     const avisos = [];
@@ -1248,7 +1216,6 @@
     avisoCarga(avisos.join(' '));
 
     renderCatalogo();
-    renderSelector();
     mostrarManoObra();
     mostrarMargen();
     mostrarDatosPresupuesto();
@@ -1323,14 +1290,15 @@
     fila.className = 'ed-fila';
     if (it.id) fila.dataset.id = it.id;
     fila.innerHTML = `
-      <input class="ed-icono" maxlength="8" aria-label="Ícono">
       <input class="ed-nombre" placeholder="Nombre del producto" aria-label="Nombre del producto">
-      <input class="ed-unidad" placeholder="unidad" aria-label="Unidad">
+      <select class="ed-unidad" aria-label="Unidad"></select>
       <div class="input-prefijo"><span aria-hidden="true">$</span><input class="ed-precio" inputmode="numeric" placeholder="0" aria-label="Precio de costo en CLP"></div>
       <button type="button" class="btn btn-sm btn-ghost btn-quitar">Quitar</button>`;
-    fila.querySelector('.ed-icono').value = it.icono || '📦';
     fila.querySelector('.ed-nombre').value = it.nombre || '';
-    fila.querySelector('.ed-unidad').value = it.unidad || 'unidad';
+    const unidad = normalizarUnidad(it.unidad);
+    const opciones = UNIDADES.includes(unidad) ? UNIDADES : [...UNIDADES, unidad]; // conserva unidades antiguas
+    const sel = fila.querySelector('.ed-unidad');
+    sel.replaceChildren(...opciones.map((u) => new Option(u, u, false, u === unidad)));
     fila.querySelector('.ed-precio').value = it.precio != null ? fmtMiles.format(it.precio) : '';
     return fila;
   }
@@ -1339,30 +1307,17 @@
     renderEditorNegocio();
 
     const e = entradaActual();
-    const info = $('editor-info');
-    info.replaceChildren();
-    const fuerte = document.createElement('strong');
-    fuerte.textContent = e.nombre;
-    info.append('Editando: ', fuerte, ' ');
-    const marca = document.createElement('span');
-    marca.className = 'marca';
-    if (modoNube) {
-      marca.textContent = '· Se guarda en tu cuenta y se sincroniza con tus otros equipos.';
-    } else if (e.local) {
-      marca.textContent = '· Versión local (solo existe en este dispositivo).';
-    } else {
-      info.append(`(data/${e.archivo}) `);
-      marca.textContent = tieneBorrador ? '· Con cambios guardados solo en este dispositivo.' : '';
-    }
-    info.append(marca);
+    $('editor-info').textContent = modoNube
+      ? 'Agrega, quita o cambia productos. Se guarda en tu cuenta y se sincroniza con tus otros equipos.'
+      : tieneBorrador
+        ? 'Tienes cambios guardados solo en este dispositivo. Usa "Descargar JSON" para dejarlos en la web.'
+        : 'Agrega, quita o cambia productos. Los datos publicados están en data/catalogo.json.';
 
     $('ed-mo').value = fmtMiles.format(catalogo.manoDeObraPorDefecto);
     $('ed-margen').value = fmtPct(catalogo.margenPorDefecto);
     $('editor-items').replaceChildren(...catalogo.items.map(filaEditor));
-    $('ed-kit').checked = false;
     $('ed-error').hidden = true;
     $('ed-descartar').hidden = modoNube || e.local || !tieneBorrador;
-    $('ed-eliminar').hidden = modoNube ? e.id === idBase() : !e.local;
   }
 
   function leerEditor() {
@@ -1384,25 +1339,18 @@
         id: f.dataset.id || idUnico(slug(nombre), usados),
         nombre,
         precio: parseMonto(precioTxt),
-        unidad: f.querySelector('.ed-unidad').value.trim() || 'unidad',
-        icono: f.querySelector('.ed-icono').value.trim() || '📦'
+        unidad: normalizarUnidad(f.querySelector('.ed-unidad').value)
       });
     });
     const margen = parseMargen($('ed-margen').value);
     if (margen.error) errores.push('Margen por defecto: ' + margen.error);
     if (!/^[\d.\s]*$/.test($('ed-mo').value.trim())) errores.push('Mano de obra por defecto: debe ser un entero en pesos.');
 
-    let cantidadesIniciales = catalogo.cantidadesIniciales;
-    if ($('ed-kit').checked) {
-      cantidadesIniciales = {};
-      for (const [id, c] of Object.entries(estado.cantidades)) if (c > 0) cantidadesIniciales[id] = c;
-    }
     return {
       errores,
       catalogo: {
         manoDeObraPorDefecto: parseMonto($('ed-mo').value),
         margenPorDefecto: margen.error ? catalogo.margenPorDefecto : margen.valor,
-        cantidadesIniciales,
         items
       }
     };
@@ -1424,7 +1372,7 @@
     if (mostrarErrores('ed-error', errores)) return;
     const e = entradaActual();
     if (modoNube) {
-      escribirNube(nube.guardarVersion(negocioId, e.id, { nombre: e.nombre, orden: e.orden || 0, catalogo: nuevo }), 'ed-estado', 'Catálogo guardado.');
+      escribirNube(nube.guardarVersion(negocioId, e.id, { nombre: e.nombre, orden: e.orden || 0, catalogo: nuevo }), 'ed-estado', 'Productos guardados.');
       return;
     }
     let ok;
@@ -1440,76 +1388,15 @@
     }
     if (!ok) return avisar('No se pudo guardar (almacenamiento bloqueado).', 'ed-estado');
     abrirVersion(e.id, { avisarRestaurada: false }).then(() =>
-      avisar('Catálogo guardado en este dispositivo.', 'ed-estado'));
-  }
-
-  async function guardarComoNueva() {
-    const { errores, catalogo: nuevo } = leerEditor();
-    if (mostrarErrores('ed-error', errores)) return;
-    const nombre = (prompt('Nombre de la nueva versión (por ejemplo: "Kit casa 3 dormitorios")') || '').trim();
-    if (!nombre) return;
-    const id = idUnico(slug(nombre), new Set(versiones.map((v) => v.id)));
-    if (modoNube) {
-      escribirLS(K_COTIZ(id), { ...estado });
-      versionActual = id; // el cambio en la nube abrirá esta versión
-      const orden = Math.max(0, ...versiones.map((v) => v.orden || 0)) + 1;
-      escribirNube(nube.guardarVersion(negocioId, id, { nombre, orden, catalogo: nuevo }), 'ed-estado', `Versión "${nombre}" creada.`);
-      return;
-    }
-    const locales = leerLS(K_LOCALES(), {});
-    locales[id] = { nombre, catalogo: nuevo };
-    if (!escribirLS(K_LOCALES(), locales)) return avisar('No se pudo guardar (almacenamiento bloqueado).', 'ed-estado');
-    escribirLS(K_COTIZ(id), { ...estado });
-    versiones.push({ id, nombre, local: true, datos: nuevo });
-    await abrirVersion(id, { avisarRestaurada: false });
-    avisar(`Versión "${nombre}" creada en este dispositivo.`, 'ed-estado');
+      avisar('Productos guardados en este dispositivo.', 'ed-estado'));
   }
 
   function descartarBorrador() {
-    if (!confirm('¿Descartar los cambios del catálogo y volver a lo publicado en la web?')) return;
+    if (!confirm('¿Descartar los cambios de productos y volver a lo publicado en la web?')) return;
     const borradores = leerLS(K_BORRADORES(), {});
     delete borradores[versionActual];
     escribirLS(K_BORRADORES(), borradores);
     abrirVersion(versionActual, { avisarRestaurada: false }).then(() => avisar('Cambios descartados.', 'ed-estado'));
-  }
-
-  function eliminarLocal() {
-    const e = entradaActual();
-    if (modoNube) {
-      if (e.id === idBase() || !confirm(`¿Eliminar la versión "${e.nombre}"? No se puede deshacer.`)) return;
-      borrarLS(K_COTIZ(e.id));
-      versionActual = idBase();
-      escribirNube(nube.borrarVersion(negocioId, e.id), 'ed-estado', 'Versión eliminada.');
-      return;
-    }
-    if (!e.local || !confirm(`¿Eliminar la versión local "${e.nombre}"? No se puede deshacer.`)) return;
-    const locales = leerLS(K_LOCALES(), {});
-    delete locales[e.id];
-    escribirLS(K_LOCALES(), locales);
-    borrarLS(K_COTIZ(e.id));
-    versiones = versiones.filter((v) => v.id !== e.id);
-    abrirVersion(idBase(), { avisarRestaurada: false }).then(() => avisar('Versión eliminada.', 'ed-estado'));
-  }
-
-  function diferencia(base, cat, baseId) {
-    const out = { hereda: baseId };
-    const idsCat = new Set(cat.items.map((i) => i.id));
-    const quitar = base.items.filter((i) => !idsCat.has(i.id)).map((i) => i.id);
-    const cambiar = {};
-    const agregar = [];
-    for (const it of cat.items) {
-      const b = base.items.find((x) => x.id === it.id);
-      if (!b) { agregar.push(it); continue; }
-      const d = {};
-      for (const k of ['nombre', 'precio', 'unidad', 'icono']) if (it[k] !== b[k]) d[k] = it[k];
-      if (Object.keys(d).length) cambiar[it.id] = d;
-    }
-    for (const k of ['manoDeObraPorDefecto', 'margenPorDefecto']) if (cat[k] !== base[k]) out[k] = cat[k];
-    if (quitar.length) out.quitar = quitar;
-    if (Object.keys(cambiar).length) out.cambiar = cambiar;
-    if (agregar.length) out.agregar = agregar;
-    if (Object.keys(cat.cantidadesIniciales || {}).length) out.cantidadesIniciales = cat.cantidadesIniciales;
-    return out;
   }
 
   function descargarJSONArchivo(nombre, datos) {
@@ -1544,31 +1431,14 @@
 
   const carpetaVisible = () => decodeURIComponent(new URL('..', CARPETA).pathname.replace(/\/$/, '').split('/').slice(-1)[0]);
 
-  async function descargarCatalogo() {
+  function descargarCatalogo() {
     const { errores, catalogo: cat } = leerEditor();
     if (mostrarErrores('ed-error', errores)) return;
-    const e = entradaActual();
-    const baseId = idBase();
-    const carpeta = `clientes/${carpetaVisible()}/data/`;
-    const pasos = [];
-    if (e.id === baseId) {
-      const { cantidadesIniciales, ...resto } = cat;
-      descargarJSONArchivo('catalogo.json', Object.keys(cantidadesIniciales).length ? cat : resto);
-      pasos.push(['Reemplaza ', { code: carpeta + 'catalogo.json' }, ' por el archivo descargado.']);
-      pasos.push(['Súbelo a GitHub. Las subversiones que heredan de la base se actualizan solas.']);
-    } else {
-      const base = await resolverCatalogo(baseId);
-      const archivo = e.local ? `versiones/${e.id}.json` : e.archivo;
-      descargarJSONArchivo(archivo.split('/').pop(), diferencia(base, cat, baseId));
-      pasos.push(['Guarda el archivo descargado como ', { code: carpeta + archivo }, '.']);
-      if (e.local) {
-        pasos.push(['Agrega esta línea a la lista "versiones" de ', { code: carpeta + 'versiones.json' }, ':',
-          { pre: true, code: JSON.stringify({ id: e.id, nombre: e.nombre, archivo }) + ',' }]);
-      }
-      pasos.push(['Súbelo a GitHub.']);
-    }
-    pasos.push(['Así el cambio queda también en los otros dispositivos del negocio y no se pierde si se borra el navegador.']);
-    mostrarPasos(...pasos);
+    descargarJSONArchivo('catalogo.json', cat);
+    mostrarPasos(
+      ['Reemplaza ', { code: `clientes/${carpetaVisible()}/data/catalogo.json` }, ' por el archivo descargado.'],
+      ['Súbelo a GitHub. Así el cambio queda en todos los dispositivos del negocio y no se pierde si se borra el navegador.']
+    );
     avisar('JSON descargado.', 'ed-estado');
   }
 
@@ -1700,7 +1570,6 @@
     $('dlg').addEventListener('click', (e) => { if (e.target === $('dlg')) cerrarDialogo(); });
     $('dlg-imprimir').addEventListener('click', () => window.print());
 
-    $('sel-version').addEventListener('change', (e) => abrirVersion(e.target.value));
 
     // Configuración
     $('btn-config').addEventListener('click', () => abrirConfig($('editor').hidden));
@@ -1746,15 +1615,13 @@
     });
     $('editor-items').addEventListener('input', () => { $('ed-estado').textContent = 'Hay cambios sin guardar.'; });
     $('ed-agregar').addEventListener('click', () => {
-      const fila = filaEditor({ icono: '📦', unidad: 'unidad' });
+      const fila = filaEditor({ unidad: 'unidad' });
       $('editor-items').append(fila);
       fila.querySelector('.ed-nombre').focus();
     });
     $('ed-guardar').addEventListener('click', guardarEditor);
-    $('ed-nueva').addEventListener('click', guardarComoNueva);
     $('ed-descargar').addEventListener('click', descargarCatalogo);
     $('ed-descartar').addEventListener('click', descartarBorrador);
-    $('ed-eliminar').addEventListener('click', eliminarLocal);
     $('ed-importar').addEventListener('change', importarCatalogo);
   }
 
@@ -1772,7 +1639,7 @@
       if (datos.manoDeObraPorDefecto != null) $('ed-mo').value = fmtMiles.format(cat.manoDeObraPorDefecto);
       if (datos.margenPorDefecto != null) $('ed-margen').value = fmtPct(cat.margenPorDefecto);
       $('ed-error').hidden = true;
-      $('ed-estado').textContent = `Se cargaron ${cat.items.length} productos. Revisa y presiona "Guardar catálogo".`;
+      $('ed-estado').textContent = `Se cargaron ${cat.items.length} productos. Revisa y presiona "Guardar productos".`;
     } catch (e) {
       mostrarErrores('ed-error', [e instanceof SyntaxError ? 'El archivo no es un JSON válido.' : e.message]);
     }
@@ -1811,7 +1678,7 @@
       aplicarNegocio();
       versiones = await cargarVersiones();
       enlazarEventos();
-      await abrirVersion(params.get('v') || idBase());
+      await abrirVersion(idBase());
       $('layout').hidden = false;
       $('barra-total').hidden = false;
       if (abrirConfigAlInicio) abrirConfig(true);
@@ -1856,7 +1723,7 @@
     if (cancelarEscucha) { cancelarEscucha(); cancelarEscucha = null; }
     docNegocio = null;
     negocioId = null;
-    for (const id of ['layout', 'barra-total', 'editor', 'admin', 'btn-config', 'btn-admin', 'btn-salir', 'selector-negocio', 'selector-version']) $(id).hidden = true;
+    for (const id of ['layout', 'barra-total', 'editor', 'admin', 'btn-config', 'btn-admin', 'btn-salir', 'selector-negocio']) $(id).hidden = true;
     $('aviso-demo').hidden = true;
     avisoCarga('');
   }
@@ -1868,7 +1735,6 @@
       document.title = 'Presupuestos · Ingresar';
       $('empresa').textContent = 'Presupuestos';
       $('subtitulo').textContent = '';
-      $('nombre-version').textContent = '';
       $('logo').textContent = '🧾';
       $('pie').textContent = '';
       $('login').hidden = false;
@@ -1932,8 +1798,7 @@
       const propio = meta.pendiente || Date.now() - ultimaEscrituraPropia < 3000;
       const editando = !propio && !$('editor').hidden && $('editor').contains(document.activeElement);
       aplicarNegocio();
-      const vid = primera && !versionActual ? (params.get('v') || idBase()) : (versionActual || idBase());
-      await abrirVersion(vid, { avisarRestaurada: primera });
+      await abrirVersion(idBase(), { avisarRestaurada: primera });
       if (primera) {
         primera = false;
         $('layout').hidden = false;
@@ -1967,11 +1832,10 @@
   const CATALOGO_NUEVO = {
     manoDeObraPorDefecto: 100000,
     margenPorDefecto: 20,
-    cantidadesIniciales: {},
     items: [
-      { id: 'producto-1', nombre: 'Producto de ejemplo 1', precio: 50000, unidad: 'unidad', icono: '📦' },
-      { id: 'producto-2', nombre: 'Producto de ejemplo 2', precio: 25000, unidad: 'unidad', icono: '🔧' },
-      { id: 'material-metro', nombre: 'Material por metro', precio: 2000, unidad: 'por metro', icono: '📏' }
+      { id: 'producto-1', nombre: 'Producto de ejemplo 1', precio: 50000, unidad: 'unidad' },
+      { id: 'producto-2', nombre: 'Producto de ejemplo 2', precio: 25000, unidad: 'unidad' },
+      { id: 'material-metro', nombre: 'Material por metro', precio: 2000, unidad: 'metro' }
     ]
   };
 

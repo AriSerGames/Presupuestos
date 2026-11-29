@@ -2,8 +2,23 @@
   "manoDeObraPorDefecto": 100000,
   "margenPorDefecto": 20,
   "items": [
-    { "id": "producto-1", "nombre": "Producto de ejemplo 1", "precio": 50000, "unidad": "unidad", "icono": "📦" },
-    { "id": "producto-2", "nombre": "Producto de ejemplo 2", "precio": 25000, "unidad": "unidad", "icono": "🔧" },
-    { "id": "material-metro", "nombre": "Material por metro", "precio": 2000, "unidad": "por metro", "icono": "📏" }
+    {
+      "id": "producto-1",
+      "nombre": "Producto de ejemplo 1",
+      "precio": 50000,
+      "unidad": "unidad"
+    },
+    {
+      "id": "producto-2",
+      "nombre": "Producto de ejemplo 2",
+      "precio": 25000,
+      "unidad": "unidad"
+    },
+    {
+      "id": "material-metro",
+      "nombre": "Material por metro",
+      "precio": 2000,
+      "unidad": "metro"
+    }
   ]
 }

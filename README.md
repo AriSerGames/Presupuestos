@@ -136,42 +136,15 @@ subirlo, igual que en el paso 4.
   "manoDeObraPorDefecto": 350000,
   "margenPorDefecto": 20,
   "items": [
-    { "id": "panel-550", "nombre": "Panel solar 550W", "precio": 120000, "unidad": "unidad", "icono": "☀️" }
+    { "id": "panel-550", "nombre": "Panel solar 550W", "precio": 120000, "unidad": "unidad" },
+    { "id": "cable-m", "nombre": "Cable solar", "precio": 1800, "unidad": "metro" }
   ]
 }
 ```
 
 - `precio`: **precio de costo**, entero en CLP, sin puntos ni `$`.
-- `unidad`: si no es "unidad" (por ejemplo "por metro"), aparece bajo la cantidad en el presupuesto.
+- `unidad`: una de `unidad`, `metro`, `metro²`, `metro³`, `kilo`, `litro`, `hora`, `día`, `global`, `juego`, `par`, `rollo`, `caja`. En la app se elige de una lista. Si no es "unidad", aparece bajo la cantidad en el presupuesto.
 - `id`: identificador único. No lo cambies después de publicar.
-
-## Versiones (kits o variantes)
-
-`data/versiones.json` lista las versiones. Si hay más de una, el dueño las elige
-arriba a la derecha. La primera es la que se abre por defecto.
-
-```json
-{
-  "versiones": [
-    { "id": "base", "nombre": "Catálogo base", "archivo": "catalogo.json" },
-    { "id": "residencial-basico", "nombre": "Kit residencial básico", "archivo": "versiones/residencial-basico.json" }
-  ]
-}
-```
-
-Una subversión solo indica lo que cambia respecto de otra:
-
-```json
-{
-  "hereda": "base",
-  "quitar": ["bateria-5kwh"],
-  "cambiar": { "panel-450": { "precio": 99000 } },
-  "agregar": [{ "id": "controlador-mppt", "nombre": "Controlador MPPT 60A", "precio": 140000 }],
-  "manoDeObraPorDefecto": 280000,
-  "margenPorDefecto": 25,
-  "cantidadesIniciales": { "panel-450": 6, "estructura": 6 }
-}
-```
 
 ## Cálculo
 

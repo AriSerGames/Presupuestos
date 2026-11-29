@@ -96,7 +96,6 @@ h2 { font-size: 1.1rem; }
 }
 .card.activa { border-color: var(--accent); }
 .card-top { display: flex; gap: 10px; align-items: flex-start; }
-.card-icono { font-size: 1.4rem; width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--surface-2); border-radius: 10px; }
 .card h3 { font-size: .98rem; margin: 0; line-height: 1.3; }
 .precio { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .precio small { color: var(--muted); font-weight: 400; }
@@ -233,25 +232,24 @@ h2 { font-size: 1.1rem; }
 .ed-items { display: grid; gap: 10px; }
 .ed-fila, .ed-cabecera { display: grid; gap: 8px; align-items: center; }
 .ed-fila {
-  grid-template-columns: 56px 1fr 1.6fr;
-  grid-template-areas: "ico nom nom" "uni uni pre" ". . quitar";
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: "nom nom" "uni pre" ". quitar";
   padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
 }
 .ed-cabecera { display: none; font-size: .78rem; color: var(--muted); font-weight: 600; }
-.ed-fila > input, .ed-fila .input-prefijo input {
+.ed-fila > input, .ed-fila > select, .ed-fila .input-prefijo input {
   font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
   border-radius: 8px; padding: 8px 10px; min-width: 0; width: 100%;
 }
 .ed-fila .input-prefijo input { border: 0; }
-.ed-fila .ed-icono { grid-area: ico; text-align: center; }
 .ed-fila .ed-nombre { grid-area: nom; }
 .ed-fila .ed-unidad { grid-area: uni; }
 .ed-fila .input-prefijo { grid-area: pre; min-width: 0; }
 .ed-fila .btn-quitar { grid-area: quitar; justify-self: end; }
 .ed-fila.invalida { border-color: var(--error); }
 @media (min-width: 760px) {
-  .ed-fila, .ed-cabecera { grid-template-columns: 64px minmax(0, 1fr) 130px 170px 84px; }
-  .ed-fila { grid-template-areas: "ico nom uni pre quitar"; }
+  .ed-fila, .ed-cabecera { grid-template-columns: minmax(0, 1fr) 140px 170px 84px; }
+  .ed-fila { grid-template-areas: "nom uni pre quitar"; }
   .ed-cabecera { display: grid; padding: 0 11px; }
 }
 .ed-items .vacio { color: var(--muted); margin: 0; }
@@ -368,3 +366,11 @@ textarea.txt { resize: vertical; }
 .admin .error { color: var(--error); font-size: .9rem; }
 .btn-archivo { display: inline-flex; align-items: center; cursor: pointer; }
 .btn-archivo:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Lista desplegable de unidad en el editor */
+.ed-fila > select.ed-unidad {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 30px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%;
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+}

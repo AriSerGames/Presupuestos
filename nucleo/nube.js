@@ -94,8 +94,6 @@ export function conectar(cfg) {
       F.updateDoc(refNegocio(id), 'datos', datos, 'actualizado', ahora()),
     guardarVersion: (id, versionId, valor) =>
       F.updateDoc(refNegocio(id), new F.FieldPath('versiones', versionId), valor, 'actualizado', ahora()),
-    borrarVersion: (id, versionId) =>
-      F.updateDoc(refNegocio(id), new F.FieldPath('versiones', versionId), F.deleteField(), 'actualizado', ahora()),
     guardarSiguienteNumero: (id, n) =>
       F.updateDoc(refNegocio(id), 'siguienteNumero', n),
 

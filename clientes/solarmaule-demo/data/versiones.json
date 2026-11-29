@@ -1,8 +1,0 @@
-{
-  "mostrarSelector": false,
-  "versiones": [
-    { "id": "base", "nombre": "Catálogo base", "archivo": "catalogo.json" },
-    { "id": "residencial-basico", "nombre": "Kit residencial básico", "archivo": "versiones/residencial-basico.json" },
-    { "id": "off-grid-campo", "nombre": "Off-grid campo", "archivo": "versiones/off-grid-campo.json" }
-  ]
-}
