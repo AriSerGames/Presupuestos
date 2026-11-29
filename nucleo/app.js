@@ -1291,7 +1291,7 @@
     if (it.id) fila.dataset.id = it.id;
     fila.innerHTML = `
       <input class="ed-nombre" placeholder="Nombre del producto" aria-label="Nombre del producto">
-      <select class="ed-unidad" aria-label="Unidad"></select>
+      <div class="select-wrap"><select class="ed-unidad" aria-label="Unidad"></select></div>
       <div class="input-prefijo"><span aria-hidden="true">$</span><input class="ed-precio" inputmode="numeric" placeholder="0" aria-label="Precio de costo en CLP"></div>
       <button type="button" class="btn btn-sm btn-ghost btn-quitar">Quitar</button>`;
     fila.querySelector('.ed-nombre').value = it.nombre || '';

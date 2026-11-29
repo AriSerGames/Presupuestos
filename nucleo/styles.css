@@ -237,13 +237,12 @@ h2 { font-size: 1.1rem; }
   padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
 }
 .ed-cabecera { display: none; font-size: .78rem; color: var(--muted); font-weight: 600; }
-.ed-fila > input, .ed-fila > select, .ed-fila .input-prefijo input {
+.ed-fila > input, .ed-fila .input-prefijo input {
   font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
   border-radius: 8px; padding: 8px 10px; min-width: 0; width: 100%;
 }
 .ed-fila .input-prefijo input { border: 0; }
 .ed-fila .ed-nombre { grid-area: nom; }
-.ed-fila .ed-unidad { grid-area: uni; }
 .ed-fila .input-prefijo { grid-area: pre; min-width: 0; }
 .ed-fila .btn-quitar { grid-area: quitar; justify-self: end; }
 .ed-fila.invalida { border-color: var(--error); }
@@ -367,10 +366,16 @@ textarea.txt { resize: vertical; }
 .btn-archivo { display: inline-flex; align-items: center; cursor: pointer; }
 .btn-archivo:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Lista desplegable de unidad en el editor */
-.ed-fila > select.ed-unidad {
-  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 30px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%;
-  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+/* Lista desplegable de unidad en el editor: flecha grande y visible en modo claro y oscuro */
+.ed-fila .select-wrap { grid-area: uni; position: relative; min-width: 0; }
+.ed-fila .select-wrap::after {
+  content: "▾"; position: absolute; right: 12px; top: 50%; transform: translateY(-52%);
+  font-size: 1.15rem; line-height: 1; color: var(--text); pointer-events: none;
 }
+.ed-fila select.ed-unidad {
+  appearance: none; -webkit-appearance: none; cursor: pointer; width: 100%; min-width: 0;
+  font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 34px 8px 10px;
+}
+.ed-fila select.ed-unidad:hover { border-color: var(--muted); }
+.ed-fila select.ed-unidad:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
