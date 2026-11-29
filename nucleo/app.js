@@ -112,7 +112,7 @@
   <div class="wrap">
     <p class="demo-note" id="aviso-demo" role="note" hidden></p>
     <div class="demo-cta" id="demo-cta" hidden>
-      <span>¿Quieres esta app para tu negocio, con tu logo y tus precios?</span>
+      <span>¿Quieres esta app para tu negocio, con tu logo, tus productos y tus precios?</span>
       <a class="btn btn-primary btn-sm" id="demo-cta-btn" target="_blank" rel="noopener" hidden>Quiero esta app</a>
     </div>
     <p class="aviso-carga" id="aviso-carga" hidden></p>
@@ -663,6 +663,7 @@
     aviso.textContent = negocio.avisoDemo;
     aviso.hidden = !negocio.avisoDemo;
     document.body.classList.toggle('modo-demo', demoActivo);
+    if (demoActivo) $('btn-config').hidden = true; // demo: catálogo fijo, sin configuración
     $('demo-cta').hidden = !demoActivo;
     if (demoActivo && demoContacto) {
       $('demo-cta-btn').hidden = false;
@@ -1491,6 +1492,7 @@
 
   // ---------- Eventos ----------
   function abrirConfig(abrir) {
+    if (demoActivo) abrir = false;
     $('editor').hidden = !abrir;
     $('btn-config').setAttribute('aria-expanded', String(abrir));
     if (abrir) $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
