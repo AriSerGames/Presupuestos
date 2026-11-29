@@ -1,0 +1,17 @@
+{
+  "nombre": "Nombre del negocio",
+  "subtitulo": "Rubro o especialidad",
+  "logo": "🏷️",
+  "colorPrincipal": "#1f5f8b",
+  "colorAcento": "#e08a00",
+  "whatsapp": "",
+  "email": "",
+  "telefono": "",
+  "direccion": "",
+  "etiquetaManoDeObra": "Mano de obra / instalación",
+  "avisoDemo": "",
+  "notaCotizacion": "Sujeto a visita técnica.",
+  "validezDias": 15,
+  "iva": 0.19,
+  "mostrarMargenAlCliente": false
+}

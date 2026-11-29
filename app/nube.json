@@ -1,0 +1,9 @@
+{
+  "firebase": {
+    "apiKey": "PEGAR_AQUI",
+    "authDomain": "PEGAR_AQUI",
+    "projectId": "PEGAR_AQUI",
+    "appId": "PEGAR_AQUI"
+  },
+  "admins": ["TU_CORREO_DE_ADMIN@gmail.com"]
+}

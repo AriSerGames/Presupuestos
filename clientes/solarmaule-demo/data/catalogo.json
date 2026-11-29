@@ -1,0 +1,55 @@
+{
+  "manoDeObraPorDefecto": 350000,
+  "margenPorDefecto": 20,
+  "items": [
+    {
+      "id": "panel-550",
+      "nombre": "Panel solar 550W",
+      "precio": 120000,
+      "unidad": "unidad",
+      "icono": "☀️"
+    },
+    {
+      "id": "panel-450",
+      "nombre": "Panel solar 450W",
+      "precio": 95000,
+      "unidad": "unidad",
+      "icono": "🔆"
+    },
+    {
+      "id": "bateria-5kwh",
+      "nombre": "Batería de litio 5 kWh",
+      "precio": 850000,
+      "unidad": "unidad",
+      "icono": "🔋"
+    },
+    {
+      "id": "inversor-5kw",
+      "nombre": "Inversor híbrido 5 kW",
+      "precio": 690000,
+      "unidad": "unidad",
+      "icono": "⚡"
+    },
+    {
+      "id": "estructura",
+      "nombre": "Estructura de montaje por panel",
+      "precio": 25000,
+      "unidad": "por panel",
+      "icono": "🔩"
+    },
+    {
+      "id": "cable-m",
+      "nombre": "Cable solar",
+      "precio": 1800,
+      "unidad": "por metro",
+      "icono": "🧵"
+    },
+    {
+      "id": "tablero",
+      "nombre": "Tablero de protección AC/DC",
+      "precio": 180000,
+      "unidad": "unidad",
+      "icono": "🛡️"
+    }
+  ]
+}

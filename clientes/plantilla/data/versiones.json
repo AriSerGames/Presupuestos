@@ -1,0 +1,6 @@
+{
+  "mostrarSelector": false,
+  "versiones": [
+    { "id": "base", "nombre": "Catálogo base", "archivo": "catalogo.json" }
+  ]
+}

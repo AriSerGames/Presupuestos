@@ -1,0 +1,12 @@
+{
+  "hereda": "base",
+  "quitar": ["bateria-5kwh", "panel-550"],
+  "manoDeObraPorDefecto": 280000,
+  "cantidadesIniciales": {
+    "panel-450": 6,
+    "estructura": 6,
+    "inversor-5kw": 1,
+    "cable-m": 30,
+    "tablero": 1
+  }
+}

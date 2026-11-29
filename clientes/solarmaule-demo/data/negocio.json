@@ -1,0 +1,17 @@
+{
+  "nombre": "SolarMaule Demo",
+  "subtitulo": "Instalación de paneles solares",
+  "logo": "☀️",
+  "colorPrincipal": "#1f6f4a",
+  "colorAcento": "#e08a00",
+  "whatsapp": "",
+  "email": "contacto@solarmaule.example",
+  "telefono": "+56 9 0000 0000",
+  "direccion": "Región del Maule",
+  "etiquetaManoDeObra": "Mano de obra / instalación",
+  "avisoDemo": "Demo: negocio y precios ficticios, solo con fines de demostración. No constituye una oferta real.",
+  "notaCotizacion": "Valores referenciales, sujetos a visita técnica.",
+  "validezDias": 15,
+  "iva": 0.19,
+  "mostrarMargenAlCliente": false
+}

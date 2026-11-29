@@ -1,0 +1,21 @@
+{
+  "hereda": "base",
+  "margenPorDefecto": 25,
+  "manoDeObraPorDefecto": 450000,
+  "cambiar": {
+    "bateria-5kwh": { "precio": 820000 },
+    "cable-m": { "precio": 2100 }
+  },
+  "agregar": [
+    { "id": "controlador-mppt", "nombre": "Controlador de carga MPPT 60A", "precio": 140000, "unidad": "unidad", "icono": "🎛️" }
+  ],
+  "cantidadesIniciales": {
+    "panel-550": 8,
+    "estructura": 8,
+    "bateria-5kwh": 2,
+    "inversor-5kw": 1,
+    "controlador-mppt": 1,
+    "cable-m": 50,
+    "tablero": 1
+  }
+}

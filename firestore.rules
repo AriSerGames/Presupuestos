@@ -1,0 +1,42 @@
+rules_version = '2';
+
+// Reglas de seguridad de la app de presupuestos.
+// ANTES DE PUBLICAR: reemplaza TU_CORREO_DE_ADMIN@gmail.com por tu correo (el mismo de app/nube.json).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['TU_CORREO_DE_ADMIN@gmail.com'];
+    }
+
+    function esMiembro(datos) {
+      return request.auth != null && request.auth.uid in datos.miembros;
+    }
+
+    match /negocios/{negocioId} {
+      // Cada dueño solo puede leer su propio negocio; el administrador, todos.
+      allow read: if esAdmin() || esMiembro(resource.data);
+
+      // Solo el administrador crea o borra negocios.
+      allow create: if esAdmin()
+        && request.resource.data.miembros is list
+        && request.resource.data.datos is map
+        && request.resource.data.versiones is map;
+      allow delete: if esAdmin();
+
+      // El dueño puede cambiar datos, catálogo y numeración, pero no quién tiene acceso.
+      allow update: if esAdmin()
+        || (esMiembro(resource.data)
+            && request.resource.data.miembros == resource.data.miembros
+            && request.resource.data.duenoEmail == resource.data.duenoEmail
+            && request.resource.data.datos is map
+            && request.resource.data.versiones is map);
+    }
+
+    // Todo lo demás está cerrado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
