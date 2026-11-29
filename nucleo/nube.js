@@ -77,7 +77,12 @@ export function conectar(cfg) {
       const q = esAdmin ? col : F.query(col, F.where('miembros', 'array-contains', uid));
       const snap = await F.getDocs(q);
       return snap.docs
-        .map((d) => ({ id: d.id, nombre: (d.data().datos || {}).nombre || d.id, duenoEmail: d.data().duenoEmail || '' }))
+        .map((d) => ({
+          id: d.id,
+          nombre: (d.data().datos || {}).nombre || d.id,
+          duenoEmail: d.data().duenoEmail || '',
+          pausado: d.data().pausado === true
+        }))
         .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     },
 
@@ -96,6 +101,11 @@ export function conectar(cfg) {
       F.updateDoc(refNegocio(id), new F.FieldPath('versiones', versionId), valor, 'actualizado', ahora()),
     guardarSiguienteNumero: (id, n) =>
       F.updateDoc(refNegocio(id), 'siguienteNumero', n),
+
+    /** Solo administradores: pausar/reactivar y eliminar. */
+    pausarNegocio: (id, pausar) =>
+      F.updateDoc(refNegocio(id), 'pausado', !!pausar, 'actualizado', ahora()),
+    eliminarNegocio: (id) => F.deleteDoc(refNegocio(id)),
 
     /** Solo administradores: crea la cuenta del dueño y su negocio. */
     async crearNegocio({ nombre, email, clave, datos, catalogo }) {

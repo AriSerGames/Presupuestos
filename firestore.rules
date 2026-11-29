@@ -14,9 +14,16 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid in datos.miembros;
     }
 
+    // Negocio pausado por el administrador (por ejemplo, por falta de pago).
+    function pausado(datos) {
+      return datos.get('pausado', false) == true;
+    }
+
     match /negocios/{negocioId} {
-      // Cada dueño solo puede leer su propio negocio; el administrador, todos.
-      allow read: if esAdmin() || esMiembro(resource.data);
+      // Cada dueño solo puede abrir su propio negocio, y no si está pausado; el administrador, todos.
+      // (Listar sus negocios sí puede, para que la app le muestre el aviso de "pausado".)
+      allow list: if esAdmin() || esMiembro(resource.data);
+      allow get: if esAdmin() || (esMiembro(resource.data) && !pausado(resource.data));
 
       // Solo el administrador crea o borra negocios.
       allow create: if esAdmin()
@@ -25,9 +32,12 @@ service cloud.firestore {
         && request.resource.data.versiones is map;
       allow delete: if esAdmin();
 
-      // El dueño puede cambiar datos, catálogo y numeración, pero no quién tiene acceso.
+      // El dueño puede cambiar datos, catálogo y numeración, pero no quién tiene acceso
+      // ni pausar/reactivar. Si está pausado, no puede cambiar nada.
       allow update: if esAdmin()
         || (esMiembro(resource.data)
+            && !pausado(resource.data)
+            && request.resource.data.get('pausado', false) == resource.data.get('pausado', false)
             && request.resource.data.miembros == resource.data.miembros
             && request.resource.data.duenoEmail == resource.data.duenoEmail
             && request.resource.data.datos is map

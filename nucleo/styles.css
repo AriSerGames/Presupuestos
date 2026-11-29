@@ -358,7 +358,7 @@ textarea.txt { resize: vertical; }
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
 }
-.admin-fila div { display: flex; flex-direction: column; min-width: 0; }
+.admin-fila > div:first-child { display: flex; flex-direction: column; min-width: 0; }
 .admin-fila small { color: var(--muted); overflow-wrap: anywhere; }
 .campo-boton { justify-content: flex-end; }
 #c-acceso { white-space: pre-wrap; margin: 8px 0 12px; padding: 10px; }
@@ -387,3 +387,20 @@ textarea.txt { resize: vertical; }
   gap: 10px; flex-wrap: wrap; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
   font-size: .9rem; font-weight: 600;
 }
+
+/* ---------- Administración: pausar / eliminar ---------- */
+.admin-fila { flex-wrap: wrap; }
+.admin-fila.pausado { opacity: .75; border-style: dashed; }
+.admin-acciones { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.etiqueta-pausado {
+  display: inline-block; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: #fde7e5; color: #a3261b; vertical-align: middle;
+}
+.dlg-confirmar form { padding: 20px; display: grid; gap: 12px; }
+.dlg-confirmar h2 { font-size: 1.1rem; }
+.dlg-confirmar p { margin: 0; color: var(--muted); }
+.dlg-confirmar .dlg-acciones { padding: 4px 0 0; justify-content: flex-end; }
+.dlg-confirmar .campo label { font-size: .88rem; font-weight: 600; }
+.btn-peligro-fuerte { background: #b42318; border-color: #b42318; color: #fff; }
+.btn-peligro-fuerte:hover { background: #912018; }
+.btn-peligro-fuerte:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; }

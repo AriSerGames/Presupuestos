@@ -141,6 +141,7 @@
     <div class="editor-card">
       <h3>Negocios creados</h3>
       <div class="admin-lista" id="admin-lista"></div>
+      <p class="estado" id="admin-estado" aria-live="polite"></p>
     </div>
     <div class="editor-card">
       <h3>Crear negocio nuevo</h3>
@@ -333,6 +334,20 @@
       <button type="button" class="btn" id="dlg-imprimir">Imprimir / PDF</button>
     </div>
     <p class="estado" id="dlg-estado" aria-live="polite"></p>
+  </dialog>
+  <dialog class="dlg dlg-confirmar" id="confirmar" aria-labelledby="conf-titulo">
+    <form method="dialog" id="conf-form">
+      <h2 id="conf-titulo"></h2>
+      <p id="conf-mensaje"></p>
+      <div class="campo" id="conf-campo" hidden>
+        <label for="conf-texto" id="conf-etiqueta"></label>
+        <input id="conf-texto" class="txt" autocomplete="off">
+      </div>
+      <div class="dlg-acciones">
+        <button type="button" class="btn" id="conf-cancelar">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="conf-aceptar"></button>
+      </div>
+    </form>
   </dialog>
   <img id="print-img" class="print-only" alt="">`;
 
@@ -1812,8 +1827,22 @@
       else avisoCarga('Tu cuenta todavía no tiene un negocio asignado. Pídele al administrador que lo cree.');
       return;
     }
+    // Un dueño no puede abrir negocios pausados (el administrador sí).
+    const abribles = esAdmin ? negociosDisponibles : negociosDisponibles.filter((n) => !n.pausado);
+    if (!abribles.length) {
+      mostrarPausado();
+      return;
+    }
     const ultimo = leerLS(K_ULTIMO_NEGOCIO, null);
-    abrirNegocio(negociosDisponibles.some((n) => n.id === ultimo) ? ultimo : negociosDisponibles[0].id);
+    abrirNegocio(abribles.some((n) => n.id === ultimo) ? ultimo : abribles[0].id);
+  }
+
+  function mostrarPausado() {
+    ocultarApp();
+    $('btn-salir').hidden = false;
+    $('empresa').textContent = 'Presupuestos';
+    avisoCarga('Tu cuenta está pausada. Para seguir usando la app, contacta a quien te la entregó.');
+    $('aviso-carga').classList.add('error-carga');
   }
 
   function renderSelectorNegocio() {
@@ -1861,6 +1890,10 @@
       }
     }, (e) => {
       console.error(e);
+      // Si el administrador lo pausa o lo elimina mientras el dueño lo está usando.
+      if (!esAdmin && (e.code === 'permission-denied' || /no existe/.test(e.message || ''))) {
+        if (e.code === 'permission-denied') { mostrarPausado(); return; }
+      }
       avisoCarga('No se pudo abrir el negocio: ' + nube.mensajeError(e));
       $('aviso-carga').classList.add('error-carga');
     });
@@ -1906,21 +1939,129 @@
     for (const n of negociosDisponibles) {
       const fila = document.createElement('div');
       fila.className = 'admin-fila';
+      fila.classList.toggle('pausado', n.pausado);
       const info = document.createElement('div');
       const nom = document.createElement('strong');
       nom.textContent = n.nombre;
+      if (n.pausado) {
+        const et = document.createElement('span');
+        et.className = 'etiqueta-pausado';
+        et.textContent = 'Pausado';
+        nom.append(' ', et);
+      }
       const mail = document.createElement('small');
       mail.textContent = n.duenoEmail || '';
       info.append(nom, mail);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn btn-sm';
-      btn.textContent = n.id === negocioId ? 'Abierto' : 'Abrir';
-      btn.disabled = n.id === negocioId;
-      btn.addEventListener('click', () => abrirNegocio(n.id));
-      fila.append(info, btn);
+
+      const acciones = document.createElement('div');
+      acciones.className = 'admin-acciones';
+      const boton = (texto, clase, alHacerClic) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-sm ' + clase;
+        b.textContent = texto;
+        b.addEventListener('click', alHacerClic);
+        acciones.append(b);
+        return b;
+      };
+      const abrir = boton(n.id === negocioId ? 'Abierto' : 'Abrir', '', () => abrirNegocio(n.id));
+      abrir.disabled = n.id === negocioId;
+      boton(n.pausado ? 'Reactivar' : 'Pausar', 'btn-ghost', () => pausarNegocio(n));
+      boton('Eliminar', 'btn-ghost btn-peligro', () => eliminarNegocio(n));
+      fila.append(info, acciones);
       cont.append(fila);
     }
+  }
+
+  async function recargarListaAdmin() {
+    negociosDisponibles = await nube.listarNegocios(usuario.uid, true);
+    renderSelectorNegocio();
+    renderAdminLista();
+  }
+
+  async function pausarNegocio(n) {
+    const pausar = !n.pausado;
+    const ok = await confirmar(pausar ? {
+      titulo: `¿Pausar "${n.nombre}"?`,
+      mensaje: `El dueño (${n.duenoEmail || 'sin correo'}) no podrá usar la app hasta que lo reactives. Sus productos y datos quedan guardados.`,
+      boton: 'Pausar negocio'
+    } : {
+      titulo: `¿Reactivar "${n.nombre}"?`,
+      mensaje: 'El dueño podrá volver a usar la app con todos sus datos.',
+      boton: 'Reactivar negocio'
+    });
+    if (!ok) return;
+    try {
+      await nube.pausarNegocio(n.id, pausar);
+      await recargarListaAdmin();
+      avisar(pausar ? `"${n.nombre}" quedó pausado.` : `"${n.nombre}" está activo de nuevo.`, 'admin-estado');
+    } catch (e) {
+      console.error(e);
+      avisar('No se pudo cambiar: ' + nube.mensajeError(e), 'admin-estado');
+    }
+  }
+
+  async function eliminarNegocio(n) {
+    const ok = await confirmar({
+      titulo: `¿Eliminar "${n.nombre}"?`,
+      mensaje: 'Se borran para siempre sus productos, precios y datos del negocio. No se puede deshacer. Si solo dejó de pagar, mejor usa "Pausar".',
+      boton: 'Eliminar para siempre',
+      peligro: true,
+      escribir: n.nombre
+    });
+    if (!ok) return;
+    try {
+      if (n.id === negocioId) {
+        if (cancelarEscucha) { cancelarEscucha(); cancelarEscucha = null; }
+        negocioId = null;
+        docNegocio = null;
+        for (const id of ['layout', 'barra-total', 'editor', 'btn-config']) $(id).hidden = true;
+        $('empresa').textContent = 'Presupuestos';
+      }
+      await nube.eliminarNegocio(n.id);
+      await recargarListaAdmin();
+      avisar(`"${n.nombre}" fue eliminado. Su cuenta de acceso sigue existiendo; puedes borrarla en Firebase → Authentication.`, 'admin-estado');
+    } catch (e) {
+      console.error(e);
+      avisar('No se pudo eliminar: ' + nube.mensajeError(e), 'admin-estado');
+    }
+  }
+
+  /**
+   * Ventana de confirmación. Con "escribir", hay que tipear ese texto exacto para habilitar el botón.
+   * Devuelve una promesa con true (confirmó) o false (canceló).
+   */
+  function confirmar({ titulo, mensaje, boton, peligro = false, escribir = '' }) {
+    return new Promise((resolver) => {
+      const dlg = $('confirmar');
+      const aceptar = $('conf-aceptar');
+      const campo = $('conf-texto');
+      $('conf-titulo').textContent = titulo;
+      $('conf-mensaje').textContent = mensaje;
+      aceptar.textContent = boton;
+      aceptar.classList.toggle('btn-peligro-fuerte', peligro);
+      aceptar.classList.toggle('btn-primary', !peligro);
+      $('conf-campo').hidden = !escribir;
+      $('conf-etiqueta').textContent = escribir ? `Para confirmar, escribe el nombre del negocio: ${escribir}` : '';
+      campo.value = '';
+      const normalizar = (t) => t.trim().toLowerCase();
+      const revisar = () => { aceptar.disabled = !!escribir && normalizar(campo.value) !== normalizar(escribir); };
+      revisar();
+      campo.oninput = revisar;
+      let respondido = false;
+      const terminar = (valor) => {
+        if (respondido) return;
+        respondido = true;
+        if (dlg.open) dlg.close();
+        resolver(valor);
+      };
+      $('conf-cancelar').onclick = () => terminar(false);
+      $('conf-form').onsubmit = (e) => { e.preventDefault(); if (!aceptar.disabled) terminar(true); };
+      dlg.onclose = () => terminar(false);
+      dlg.oncancel = () => terminar(false);
+      dlg.showModal();
+      (escribir ? campo : $('conf-cancelar')).focus();
+    });
   }
 
   function claveSugerida() {

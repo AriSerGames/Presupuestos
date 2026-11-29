@@ -109,12 +109,14 @@ En Firebase → Authentication → Usuarios → los tres puntos del usuario →
 *Restablecer contraseña*. También puedes borrar el usuario y crear el negocio de nuevo.
 
 **¿Cómo desactivo a un dueño que dejó de pagar?**
-Firebase → Authentication → Usuarios → los tres puntos → **Inhabilitar cuenta**.
-No podrá entrar, pero su negocio queda guardado.
+En la app, **👥 Negocios → Pausar**. El dueño ve "Tu cuenta está pausada" y no puede
+usar la app, pero sus datos quedan guardados. Con **Reactivar** vuelve todo como estaba.
+La pausa la aplican las reglas de seguridad, así que no se puede saltar.
 
 **¿Cómo borro un negocio?**
-Firebase → Firestore Database → colección `negocios` → el documento → los tres
-puntos → *Eliminar documento*.
+En la app, **👥 Negocios → Eliminar**. Para evitar accidentes hay que escribir el nombre
+del negocio. Se borran sus productos y datos para siempre. La cuenta de acceso del dueño
+sigue existiendo (sin negocio); si quieres, bórrala en Firebase → Authentication → Usuarios.
 
 **¿Alguien que no conozco puede crearse una cuenta?**
 Técnicamente sí, porque la app necesita poder crear cuentas para los dueños. Pero
