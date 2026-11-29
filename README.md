@@ -143,7 +143,7 @@ subirlo, igual que en el paso 4.
 ```
 
 - `precio`: **precio de costo**, entero en CLP, sin puntos ni `$`.
-- `unidad`: una de `unidad`, `metro`, `metro²`, `metro³`, `kilo`, `litro`, `hora`, `día`, `global`, `juego`, `par`, `rollo`, `caja`. En la app se elige de una lista. Si no es "unidad", aparece bajo la cantidad en el presupuesto.
+- `unidad`: `unidad`, `metro` o `caja` (por ejemplo, tornillos). En la app se elige de una lista. Si no es "unidad", aparece bajo la cantidad en el presupuesto.
 - `id`: identificador único. No lo cambies después de publicar.
 
 ## Cálculo

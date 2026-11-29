@@ -36,7 +36,7 @@
   const K_ULTIMO_NEGOCIO = 'cotizador:nube:ultimo-negocio';
   const MAX_CANTIDAD = 9999;
   // Unidades de venta que el dueño puede elegir para cada producto.
-  const UNIDADES = ['unidad', 'metro', 'metro²', 'metro³', 'kilo', 'litro', 'hora', 'día', 'global', 'juego', 'par', 'rollo', 'caja'];
+  const UNIDADES = ['unidad', 'metro', 'caja'];
   /** Convierte unidades antiguas ("por metro", "por panel") al formato de la lista. */
   function normalizarUnidad(u) {
     const t = String(u || '').trim().toLowerCase().replace(/^por\s+/, '');
