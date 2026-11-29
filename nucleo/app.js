@@ -1705,7 +1705,9 @@
         $('aviso-carga').classList.add('error-carga');
         return;
       }
-      const mod = await import(new URL('nube.js', SCRIPT.src).toString());
+      const urlNube = new URL('nube.js', SCRIPT.src);
+      urlNube.search = new URL(SCRIPT.src).search; // misma versión que app.js
+      const mod = await import(urlNube.toString());
       nube = { ...mod.conectar(nubeCfg), mensajeError: mod.mensajeError };
     } catch (e) {
       console.error(e);

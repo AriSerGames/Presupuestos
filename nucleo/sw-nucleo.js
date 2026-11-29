@@ -2,7 +2,7 @@
  * Estrategia "primero la red": siempre trae lo último publicado y, si no hay
  * conexión, usa la última copia guardada. Cada app lo carga desde su sw.js.
  * También guarda la librería de Firebase (gstatic) para el modo nube sin conexión. */
-const CACHE = 'cotizador-v2:' + self.registration.scope;
+const CACHE = 'cotizador-v3:' + self.registration.scope;
 const esFirebaseCDN = (url) => url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -26,7 +26,8 @@ self.addEventListener('fetch', (e) => {
       if (copia) return copia;
     }
     try {
-      const res = await fetch(req);
+      // 'no-cache': pregunta siempre al servidor si hay versión nueva (si no cambió, responde rápido).
+      const res = await fetch(req, mismoOrigen ? { cache: 'no-cache' } : undefined);
       if (res.ok) cache.put(req, res.clone());
       return res;
     } catch (err) {
