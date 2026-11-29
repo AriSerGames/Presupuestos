@@ -379,3 +379,11 @@ textarea.txt { resize: vertical; }
 }
 .ed-fila select.ed-unidad:hover { border-color: var(--muted); }
 .ed-fila select.ed-unidad:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+/* ---------- Modo demo ---------- */
+.modo-demo .solo-archivos { display: none !important; }
+.demo-cta {
+  margin: 10px 0 0; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+  font-size: .9rem; font-weight: 600;
+}

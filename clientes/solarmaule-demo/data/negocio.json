@@ -9,9 +9,11 @@
   "telefono": "+56 9 0000 0000",
   "direccion": "Región del Maule",
   "etiquetaManoDeObra": "Mano de obra / instalación",
-  "avisoDemo": "Demo: negocio y precios ficticios, solo con fines de demostración. No constituye una oferta real.",
+  "avisoDemo": "Demo: negocio y precios ficticios. Los cambios no se guardan y los presupuestos salen marcados como DEMO.",
   "notaCotizacion": "Valores referenciales, sujetos a visita técnica.",
   "validezDias": 15,
   "iva": 0.19,
-  "mostrarMargenAlCliente": false
+  "mostrarMargenAlCliente": false,
+  "modoDemo": true,
+  "contactoDemo": ""
 }

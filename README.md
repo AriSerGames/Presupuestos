@@ -128,6 +128,8 @@ subirlo, igual que en el paso 4.
 | `validezDias` | Muestra "Válido hasta" (fecha + días). `0` = no se muestra |
 | `avisoDemo` | Aviso destacado (vacío = no se muestra) |
 | `mostrarMargenAlCliente` | `false`: margen incluido en los precios. `true`: margen como línea aparte |
+| `modoDemo` | `true`: modo demostración. Se puede probar todo, pero nada se guarda (al recargar vuelve a como estaba) y los presupuestos salen con marca de agua "DEMO · SIN VALIDEZ". No se puede desactivar desde la página. |
+| `contactoDemo` | Solo en modo demo: tu WhatsApp (con código país). Muestra el botón "Quiero esta app". |
 
 ## `data/catalogo.json`
 

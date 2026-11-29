@@ -111,6 +111,10 @@
 
   <div class="wrap">
     <p class="demo-note" id="aviso-demo" role="note" hidden></p>
+    <div class="demo-cta" id="demo-cta" hidden>
+      <span>¿Quieres esta app para tu negocio, con tu logo y tus precios?</span>
+      <a class="btn btn-primary btn-sm" id="demo-cta-btn" target="_blank" rel="noopener" hidden>Quiero esta app</a>
+    </div>
     <p class="aviso-carga" id="aviso-carga" hidden></p>
   </div>
 
@@ -333,16 +337,25 @@
   <img id="print-img" class="print-only" alt="">`;
 
   // ---------- localStorage seguro ----------
+  // Modo demo (negocio.json con "modoDemo": true): se puede probar todo, pero nada se guarda
+  // y los presupuestos salen marcados. No se puede desactivar desde la página.
+  let demoActivo = false;
+  let demoContacto = '';
+  const memoriaDemo = new Map();
+
   function leerLS(clave, porDefecto) {
+    if (demoActivo) return memoriaDemo.has(clave) ? JSON.parse(memoriaDemo.get(clave)) : porDefecto;
     try {
       const raw = localStorage.getItem(clave);
       return raw ? JSON.parse(raw) : porDefecto;
     } catch (_) { return porDefecto; }
   }
   function escribirLS(clave, valor) {
+    if (demoActivo) { memoriaDemo.set(clave, JSON.stringify(valor)); return true; }
     try { localStorage.setItem(clave, JSON.stringify(valor)); return true; } catch (_) { return false; }
   }
   function borrarLS(clave) {
+    if (demoActivo) { memoriaDemo.delete(clave); return; }
     try { localStorage.removeItem(clave); } catch (_) { /* nada */ }
   }
 
@@ -458,6 +471,10 @@
   async function cargarNegocio() {
     let publicado = {};
     try { publicado = await leerJSON('negocio.json'); } catch (e) { console.warn(e); }
+    if (!modoNube && publicado && publicado.modoDemo === true) {
+      demoActivo = true;
+      demoContacto = String(publicado.contactoDemo || '').replace(/\D/g, '');
+    }
     const borrador = leerLS(K_NEGOCIO(), null);
     negocioBorrador = !!borrador;
     negocio = normalizarNegocio(borrador || publicado);
@@ -645,6 +662,12 @@
     const aviso = $('aviso-demo');
     aviso.textContent = negocio.avisoDemo;
     aviso.hidden = !negocio.avisoDemo;
+    document.body.classList.toggle('modo-demo', demoActivo);
+    $('demo-cta').hidden = !demoActivo;
+    if (demoActivo && demoContacto) {
+      $('demo-cta-btn').hidden = false;
+      $('demo-cta-btn').href = `https://wa.me/${demoContacto}?text=${encodeURIComponent('Hola, vi la demo de la app de presupuestos y me interesa para mi negocio.')}`;
+    }
 
     $('pie').textContent = modoNube
       ? `App de presupuestos de ${negocio.nombre}. Productos y precios se sincronizan con tu cuenta${usuario ? ' (' + usuario.email + ')' : ''}.`
@@ -783,6 +806,7 @@
   function textoResumen(r = calcular()) {
     const hoy = new Date();
     const out = [`${negocio.nombre} — Presupuesto N° ${fmtNumero(estado.numero)}`, `Fecha: ${fmtFecha(hoy)}`];
+    if (demoActivo) out.unshift('*** DEMO — SIN VALIDEZ ***');
     const hasta = fechaValidez(hoy);
     if (hasta) out.push(`Válido hasta: ${fmtFecha(hasta)}`);
     if (estado.cliente) out.push(`Cliente: ${estado.cliente}`);
@@ -807,6 +831,7 @@
     if (negocio.notaCotizacion) out.push('', negocio.notaCotizacion);
     const contacto = lineaContacto();
     if (contacto) out.push('', contacto);
+    if (demoActivo) out.push('', '*** DEMO — SIN VALIDEZ ***');
     return out.join('\n');
   }
 
@@ -926,7 +951,7 @@
       ctx.textAlign = 'right';
       ctx.font = f(24, 700);
       ctx.globalAlpha = 0.85;
-      ctx.fillText('PRESUPUESTO', W - P, 82);
+      ctx.fillText(demoActivo ? 'DEMO · SIN VALIDEZ' : 'PRESUPUESTO', W - P, 82);
       ctx.globalAlpha = 1;
       ctx.font = f(40, 800);
       ctx.fillText('N° ' + fmtNumero(estado.numero), W - P, 130);
@@ -1076,7 +1101,25 @@
         ctx.fillStyle = C.suave;
         for (const l of envolver(ctx, contacto, W - 2 * P)) { ctx.fillText(l, W / 2, y); y += 32; }
       }
+      if (demoActivo) marcaDeAgua(ctx);
       return y + P - 10;
+    };
+
+    /** Texto diagonal repetido sobre todo el presupuesto (modo demo). */
+    const marcaDeAgua = (ctx) => {
+      const alto = ctx.canvas.height;
+      ctx.save();
+      ctx.translate(W / 2, alto / 2);
+      ctx.rotate(-Math.PI / 6);
+      ctx.font = f(72, 900);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(200, 30, 30, 0.16)';
+      const diag = Math.hypot(W, alto);
+      for (let yy = -diag / 2; yy <= diag / 2; yy += 230) {
+        ctx.fillText('DEMO · SIN VALIDEZ · DEMO · SIN VALIDEZ', 0, yy);
+      }
+      ctx.restore();
     };
 
     // 1ª pasada para medir el alto, 2ª para dibujar.
@@ -1096,7 +1139,7 @@
 
   function nombreArchivo() {
     const cliente = estado.cliente ? '-' + slug(estado.cliente) : '';
-    return `presupuesto-${fmtNumero(estado.numero)}${cliente}.png`;
+    return `${demoActivo ? 'demo-' : ''}presupuesto-${fmtNumero(estado.numero)}${cliente}.png`;
   }
 
   async function abrirVistaPrevia() {
@@ -1229,7 +1272,9 @@
 
   // ---------- Configuración: datos del negocio ----------
   function renderEditorNegocio() {
-    $('negocio-info').textContent = modoNube
+    $('negocio-info').textContent = demoActivo
+      ? 'Demo: cambia lo que quieras para probar. Al recargar la página vuelve todo a como estaba.'
+      : modoNube
       ? 'Se guardan en tu cuenta y se sincronizan con tus otros equipos.'
       : negocioBorrador
       ? 'Tienes cambios guardados solo en este dispositivo. Descarga negocio.json para dejarlos en la web.'
@@ -1307,7 +1352,9 @@
     renderEditorNegocio();
 
     const e = entradaActual();
-    $('editor-info').textContent = modoNube
+    $('editor-info').textContent = demoActivo
+      ? 'Demo: agrega o cambia productos para probar. Al recargar la página vuelve todo a como estaba.'
+      : modoNube
       ? 'Agrega, quita o cambia productos. Se guarda en tu cuenta y se sincroniza con tus otros equipos.'
       : tieneBorrador
         ? 'Tienes cambios guardados solo en este dispositivo. Usa "Descargar JSON" para dejarlos en la web.'
